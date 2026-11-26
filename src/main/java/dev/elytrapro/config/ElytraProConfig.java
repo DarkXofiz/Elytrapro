@@ -25,7 +25,7 @@ public final class ElytraProConfig {
     private static final Gson GSON = new GsonBuilder().setPrettyPrinting().create();
     private static ElytraProConfig instance;
 
-    private static final int CONFIG_VERSION = 9;
+    private static final int CONFIG_VERSION = 10;
 
     /** Old config files are reset once so the new defaults take effect. */
     public int configVersion; // 0 when missing in an old file
@@ -41,14 +41,18 @@ public final class ElytraProConfig {
     public int minAirTicks = 0;
     /** Only try to open wings when moving downwards (older server rule). Off (default) = open instantly. On = only when falling (use if a server rejects instant open). */
     public boolean onlyWhenFalling = false;
-    /** Key that opens the wings inside a cobweb: BOTH (Shift and Space, default), SNEAK or JUMP. */
-    public String cobwebOpenKey = "BOTH";
-    /** Inside a cobweb on the ground: one small hop so the wings can open. */
-    public boolean cobwebHop = true;
     /** If true, Shift does not stop the rocket launch on trigger blocks. */
     public boolean allowWhileSneaking = true;
     /** Right click while standing inside a cobweb launches you (any crosshair target). */
     public boolean launchInsideCobweb = true;
+    /** Rocket in hand + right click while looking at another player launches you. */
+    public boolean triggerOnPlayer = true;
+    /** How far away (blocks) a player may be for the player trigger. Vanilla reach is only about 3. */
+    public double playerTriggerRange = 40.0;
+    /** Rocket in hand + right click anywhere (air, ground, player) launches you, no target needed. */
+    public boolean launchAnywhere = false;
+    /** Shows the reason in the action bar when a right click with a rocket does or does not launch. */
+    public boolean debug = true;
     /** If false, right click with a block in hand always places the block (vanilla). */
     public boolean triggerWithBlockInHand = false;
     /** PLACED blocks that launch you when you right-click them. */
@@ -93,7 +97,7 @@ public final class ElytraProConfig {
         }
         cfg.cooldownTicks = Math.max(0, cfg.cooldownTicks);
         cfg.minAirTicks = Math.max(0, cfg.minAirTicks);
-        if (cfg.cobwebOpenKey == null) cfg.cobwebOpenKey = "BOTH";
+        cfg.playerTriggerRange = Math.max(0.0, Math.min(128.0, cfg.playerTriggerRange));
         if (cfg.triggerBlockTags == null) cfg.triggerBlockTags = List.of();
         if (cfg.triggerBlocks == null) cfg.triggerBlocks = List.of();
         return cfg;
