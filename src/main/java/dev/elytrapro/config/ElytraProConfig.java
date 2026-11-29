@@ -25,7 +25,7 @@ public final class ElytraProConfig {
     private static final Gson GSON = new GsonBuilder().setPrettyPrinting().create();
     private static ElytraProConfig instance;
 
-    private static final int CONFIG_VERSION = 10;
+    private static final int CONFIG_VERSION = 11;
 
     /** Old config files are reset once so the new defaults take effect. */
     public int configVersion; // 0 when missing in an old file
@@ -33,10 +33,16 @@ public final class ElytraProConfig {
     public boolean autoElytra = true;
     /** Right click (rocket in hand) on the ground: jump, open wings and fire. */
     public boolean launchFromGround = true;
-    /** Minimum ticks between two automatic firework uses. */
+    /** Minimum ticks between two rockets on normal triggers (cobweb, player, other blocks). */
     public int cooldownTicks = 20;
-    /** Do not use another rocket while one launched by the player is still active. */
+    /** Normal triggers: wait until the current rocket has burned out (its normal duration). */
     public boolean skipIfBoosting = true;
+    /**
+     * FAST MODE, only on fastTriggerBlocks / fastTriggerBlockTags (all wood and bedrock): minimum ticks
+     * between two rockets. 0 = every click, even several per tick. Rockets never wait for the previous
+     * one and every rocket still burns for its own normal duration.
+     */
+    public int fastCooldownTicks = 2;
     /** Ticks in the air (jump held) before Elytra opens. */
     public int minAirTicks = 0;
     /** Only try to open wings when moving downwards (older server rule). Off (default) = open instantly. On = only when falling (use if a server rejects instant open). */
@@ -55,17 +61,24 @@ public final class ElytraProConfig {
     public boolean debug = true;
     /** If false, right click with a block in hand always places the block (vanilla). */
     public boolean triggerWithBlockInHand = false;
-    /** PLACED blocks that launch you when you right-click them. */
+    /** FAST MODE blocks: all wood and bedrock. Right-click them with a rocket for rapid-fire rockets. */
+    public List<String> fastTriggerBlockTags = List.of(
+            "minecraft:logs", "minecraft:bamboo_blocks", "minecraft:planks", "minecraft:wooden_slabs",
+            "minecraft:wooden_stairs", "minecraft:wooden_fences", "minecraft:fence_gates",
+            "minecraft:wooden_doors", "minecraft:wooden_trapdoors", "minecraft:wooden_buttons",
+            "minecraft:wooden_pressure_plates", "minecraft:standing_signs", "minecraft:wall_signs");
+    public List<String> fastTriggerBlocks = List.of("minecraft:bedrock");
+    /** NORMAL mode blocks: they launch you, but one rocket at a time (waits for burn out). */
     public List<String> triggerBlockTags = List.of(
-            "minecraft:logs", "minecraft:planks", "minecraft:wooden_slabs", "minecraft:wooden_stairs",
-            "minecraft:wooden_fences", "minecraft:base_stone_overworld", "minecraft:dirt", "minecraft:sand",
-            "minecraft:leaves");
+            "minecraft:base_stone_overworld", "minecraft:dirt", "minecraft:sand", "minecraft:leaves");
     public List<String> triggerBlocks = List.of(
-            "minecraft:cobweb", "minecraft:bedrock", "minecraft:obsidian", "minecraft:netherrack",
+            "minecraft:cobweb", "minecraft:obsidian", "minecraft:netherrack",
             "minecraft:cobblestone", "minecraft:end_stone");
 
     private transient Set<Block> resolvedBlocks;
     private transient List<TagKey<Block>> resolvedTags;
+    private transient Set<Block> resolvedFastBlocks;
+    private transient List<TagKey<Block>> resolvedFastTags;
 
     public static ElytraProConfig get() {
         if (instance == null) instance = load();
@@ -97,31 +110,52 @@ public final class ElytraProConfig {
         }
         cfg.cooldownTicks = Math.max(0, cfg.cooldownTicks);
         cfg.minAirTicks = Math.max(0, cfg.minAirTicks);
+        cfg.fastCooldownTicks = Math.max(0, cfg.fastCooldownTicks);
+        if (cfg.fastTriggerBlockTags == null) cfg.fastTriggerBlockTags = List.of();
+        if (cfg.fastTriggerBlocks == null) cfg.fastTriggerBlocks = List.of();
         cfg.playerTriggerRange = Math.max(0.0, Math.min(128.0, cfg.playerTriggerRange));
         if (cfg.triggerBlockTags == null) cfg.triggerBlockTags = List.of();
         if (cfg.triggerBlocks == null) cfg.triggerBlocks = List.of();
         return cfg;
     }
 
-    private void resolve() {
-        resolvedBlocks = new HashSet<>();
-        resolvedTags = new ArrayList<>();
-        for (String s : triggerBlocks) {
+    private static void resolveInto(List<String> blocks, List<String> tags, Set<Block> outBlocks, List<TagKey<Block>> outTags) {
+        for (String s : blocks) {
             Identifier id = Identifier.tryParse(s);
-            if (id != null && Registries.BLOCK.containsId(id)) resolvedBlocks.add(Registries.BLOCK.get(id));
+            if (id != null && Registries.BLOCK.containsId(id)) outBlocks.add(Registries.BLOCK.get(id));
         }
-        for (String s : triggerBlockTags) {
+        for (String s : tags) {
             Identifier id = Identifier.tryParse(s);
-            if (id != null) resolvedTags.add(TagKey.of(RegistryKeys.BLOCK, id));
+            if (id != null) outTags.add(TagKey.of(RegistryKeys.BLOCK, id));
         }
     }
 
-    public boolean isTriggerBlock(BlockState state) {
-        if (resolvedBlocks == null) resolve();
-        if (resolvedBlocks.contains(state.getBlock())) return true;
-        for (TagKey<Block> tag : resolvedTags) {
+    private void resolve() {
+        resolvedBlocks = new HashSet<>();
+        resolvedTags = new ArrayList<>();
+        resolveInto(triggerBlocks, triggerBlockTags, resolvedBlocks, resolvedTags);
+        resolvedFastBlocks = new HashSet<>();
+        resolvedFastTags = new ArrayList<>();
+        resolveInto(fastTriggerBlocks, fastTriggerBlockTags, resolvedFastBlocks, resolvedFastTags);
+    }
+
+    private static boolean matches(BlockState state, Set<Block> blocks, List<TagKey<Block>> tags) {
+        if (blocks.contains(state.getBlock())) return true;
+        for (TagKey<Block> tag : tags) {
             if (state.isIn(tag)) return true;
         }
         return false;
+    }
+
+    /** Wood and bedrock: rapid-fire rockets. */
+    public boolean isFastBlock(BlockState state) {
+        if (resolvedFastBlocks == null) resolve();
+        return matches(state, resolvedFastBlocks, resolvedFastTags);
+    }
+
+    /** Any block that launches you (fast blocks included). */
+    public boolean isTriggerBlock(BlockState state) {
+        if (resolvedBlocks == null) resolve();
+        return isFastBlock(state) || matches(state, resolvedBlocks, resolvedTags);
     }
 }

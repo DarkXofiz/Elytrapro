@@ -2,6 +2,7 @@ package dev.elytrapro.client;
 
 import dev.elytrapro.config.ElytraProConfig;
 import dev.elytrapro.util.ElytraUtil;
+import net.minecraft.block.BlockState;
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.network.ClientPlayerEntity;
 import net.minecraft.entity.effect.StatusEffects;
@@ -24,10 +25,18 @@ import net.minecraft.world.RaycastContext;
 
 public final class AutoFirework {
     private static final int PENDING_TICKS = 40;
+    /** How long the cobweb lift runs after a launch. */
+    private static final int ASSIST_TICKS = 25;
+    /** How long after a launch the client watches for a glide the server never accepted. */
+    private static final int WATCH_TICKS = 60;
 
     private static long lastUse = Long.MIN_VALUE / 2;
     private static long boostUntil = Long.MIN_VALUE / 2;
     private static int pending;
+    private static boolean pendingFast;
+    private static int assist;
+    private static int watch;
+    private static int groundedGlide;
 
     private AutoFirework() {}
 
@@ -59,9 +68,13 @@ public final class AutoFirework {
 
         // 2) trigger: inside a cobweb, on a placed trigger block, or looking at a player
         boolean inWeb = cfg.launchInsideCobweb && ElytraUtil.inCobweb(p);
-        boolean onTriggerBlock = mc.crosshairTarget instanceof BlockHitResult hit
-                && hit.getType() == HitResult.Type.BLOCK
-                && cfg.isTriggerBlock(mc.world.getBlockState(hit.getBlockPos()));
+        boolean onTriggerBlock = false;
+        boolean onFastBlock = false;
+        if (mc.crosshairTarget instanceof BlockHitResult hit && hit.getType() == HitResult.Type.BLOCK) {
+            BlockState state = mc.world.getBlockState(hit.getBlockPos());
+            onFastBlock = cfg.isFastBlock(state);
+            onTriggerBlock = onFastBlock || cfg.isTriggerBlock(state);
+        }
         boolean onPlayer = cfg.triggerOnPlayer && lookingAtPlayer(mc, p, cfg.playerTriggerRange);
         if (!inWeb && !onTriggerBlock && !onPlayer && !cfg.launchAnywhere) {
             debug(p, cfg, "no target: look at a player, log, planks, cobweb or bedrock");
@@ -83,15 +96,17 @@ public final class AutoFirework {
 
         if (!ElytraUtil.hasUsableElytra(p)) { debug(p, cfg, "no usable elytra worn"); return false; }
 
+        // FAST MODE (wood and bedrock): only the short fast cooldown, never waits for the previous rocket.
+        // NORMAL MODE (everything else): cooldown, then wait until the current rocket has burned out.
+        boolean fast = onFastBlock;
         long now = mc.world.getTime();
-        if (now - lastUse < cfg.cooldownTicks) return true;
-        // the next rocket waits until the current one has burned out
-        if (cfg.skipIfBoosting && now < boostUntil) return true;
+        if (!ready(cfg, now, fast)) return true;
 
         // already gliding: fire
         if (p.isFallFlying()) {
-            debug(p, cfg, "rocket");
+            debug(p, cfg, fast ? "rocket (fast)" : "rocket");
             fire(mc, p, hand, now);
+            if (inWeb) startWebAssist(p);
             return true;
         }
 
@@ -105,6 +120,7 @@ public final class AutoFirework {
             if (!cfg.launchFromGround) { debug(p, cfg, "launchFromGround is off"); return false; }
             ElytraUtil.hop(p);
             pending = PENDING_TICKS;
+            pendingFast = fast;
             debug(p, cfg, "jump, then take off");
             return true;
         }
@@ -114,18 +130,72 @@ public final class AutoFirework {
             if (ElytraUtil.tryStartGliding(p)) {
                 debug(p, cfg, "wings + rocket");
                 fire(mc, p, hand, now);
+                if (inWeb) startWebAssist(p);
             }
             return true;
         }
         pending = PENDING_TICKS;
+        pendingFast = fast;
         return true;
     }
 
-    /** Called every client tick; finishes a queued take-off. */
+    /** Fast mode only checks the short fast cooldown; normal mode checks cooldown and burn out. */
+    private static boolean ready(ElytraProConfig cfg, long now, boolean fast) {
+        if (fast) return now - lastUse >= cfg.fastCooldownTicks;
+        if (now - lastUse < cfg.cooldownTicks) return false;
+        return !(cfg.skipIfBoosting && now < boostUntil);
+    }
+
+    /** Cobweb launch: keep the player off the floor so the glide and the rocket survive the web. */
+    private static void startWebAssist(ClientPlayerEntity p) {
+        assist = ASSIST_TICKS;
+        ElytraUtil.lift(p);
+    }
+
+    /** Called every client tick: desync guard, cobweb lift and the queued take-off. */
     public static void tick(MinecraftClient mc) {
-        if (pending <= 0) return;
         ClientPlayerEntity p = mc.player;
-        if (p == null || mc.world == null || mc.interactionManager == null) { pending = 0; return; }
+        if (p == null || mc.world == null || mc.interactionManager == null) {
+            pending = 0; assist = 0; watch = 0; groundedGlide = 0;
+            return;
+        }
+        guardDesync(p);
+        webAssist(p);
+        finishTakeoff(mc, p);
+    }
+
+    /**
+     * After a mod launch the client can believe it is gliding while the server refused (for example
+     * on the floor of a cobweb). That phantom glide feels like flying, ignores the web and swallows
+     * every rocket click. If the player stays on the ground while "gliding", the flag is cleared.
+     */
+    private static void guardDesync(ClientPlayerEntity p) {
+        if (watch <= 0) { groundedGlide = 0; return; }
+        watch--;
+        if (p.isFallFlying() && p.isOnGround()) {
+            if (++groundedGlide >= 3) {
+                p.stopFallFlying();
+                groundedGlide = 0;
+                watch = 0;
+                assist = 0;
+            }
+        } else {
+            groundedGlide = 0;
+        }
+    }
+
+    private static void webAssist(ClientPlayerEntity p) {
+        if (assist <= 0) return;
+        assist--;
+        if (!p.isFallFlying() || p.hasVehicle() || p.isTouchingWater() || !ElytraUtil.inCobweb(p)) {
+            assist = 0;
+            return;
+        }
+        ElytraUtil.lift(p);
+    }
+
+    private static void finishTakeoff(MinecraftClient mc, ClientPlayerEntity p) {
+        if (pending <= 0) return;
         pending--;
         if (p.hasVehicle() || p.isTouchingWater() || p.isSpectator() || p.isUsingItem()) { pending = 0; return; }
 
@@ -134,14 +204,20 @@ public final class AutoFirework {
         long now = mc.world.getTime();
 
         ElytraProConfig cfg = ElytraProConfig.get();
+        boolean inWeb = cfg.launchInsideCobweb && ElytraUtil.inCobweb(p);
         if (p.isFallFlying()) {
-            boolean ready = now - lastUse >= cfg.cooldownTicks && !(cfg.skipIfBoosting && now < boostUntil);
-            if (ready) fire(mc, p, hand, now);
+            if (ready(cfg, now, pendingFast)) {
+                fire(mc, p, hand, now);
+                if (inWeb) startWebAssist(p);
+            }
             pending = 0;
             return;
         }
         if (!ElytraUtil.canStartNow(p)) return;
-        if (ElytraUtil.tryStartGliding(p)) fire(mc, p, hand, now);
+        if (ElytraUtil.tryStartGliding(p)) {
+            fire(mc, p, hand, now);
+            if (inWeb) startWebAssist(p);
+        }
         pending = 0;
     }
 
@@ -206,8 +282,10 @@ public final class AutoFirework {
         NbtCompound tag = stack.getSubNbt("Fireworks");
         int flight = tag != null && tag.contains("Flight") ? tag.getByte("Flight") : 0;
         lastUse = now;
-        // vanilla rocket lifetime: 10 * (1 + Flight) + up to 11 random ticks
-        boostUntil = now + 10L * (1 + Math.max(0, flight)) + 11;
+        // vanilla rocket lifetime: 10 * (1 + Flight) + up to 11 random ticks. The rocket itself is never
+        // touched, so every rocket (also in fast mode) burns for its own normal duration.
+        boostUntil = Math.max(boostUntil, now + 10L * (1 + Math.max(0, flight)) + 11);
+        watch = WATCH_TICKS;
         ActionResult r = mc.interactionManager.interactItem(p, hand);
         if (r.shouldSwingHand()) p.swingHand(hand);
     }
