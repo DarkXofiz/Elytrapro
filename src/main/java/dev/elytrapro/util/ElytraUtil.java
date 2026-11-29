@@ -67,16 +67,6 @@ public final class ElytraUtil {
         p.setVelocity(v.x, Math.max(v.y, jump), v.z);
     }
 
-    /**
-     * Keeps the player off the ground while a cobweb launch is running. A cobweb scales vertical
-     * movement by 0.05, so without this the player sinks back onto the floor within a few ticks,
-     * the server ends the glide on ground contact and the rocket never gets to pull you out.
-     */
-    public static void lift(ClientPlayerEntity p) {
-        Vec3d v = p.getVelocity();
-        if (v.y < 0.42) p.setVelocity(v.x, 0.42, v.z);
-    }
-
     /** Starts gliding exactly like vanilla does (local state + server packet). */
     public static boolean tryStartGliding(ClientPlayerEntity p) {
         if (!canStartNow(p)) return false;

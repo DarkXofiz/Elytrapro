@@ -9,9 +9,10 @@ Client-side **Fabric** mod for **Minecraft 1.20.1** (and compatible 1.20.x build
 - With a rocket in hand, right-click an already **placed** trigger block, **another player** (up to `playerTriggerRange` blocks away, the first block in the way stops the ray, `triggerOnPlayer` turns it off), or right-click anywhere while standing inside a cobweb (`launchInsideCobweb`): you take off with the rocket.
 - Already gliding: rocket at once. In the air: wings open + rocket in the same tick. On the ground (`launchFromGround`): you jump, then wings open and the rocket fires.
 - **Fast mode (all wood and bedrock only):** right-click a log, planks, wooden slab/stair/fence/door/trapdoor/sign/button/plate or bedrock with a rocket and rockets fire as fast as you click (`fastCooldownTicks`, default 2, 0 = every click). A rocket never waits for the previous one and never cuts it short: every rocket burns for its own normal duration.
-- **Normal mode (cobweb, players, dirt, sand, stone, leaves, obsidian and so on):** the next rocket is used only after the current one has burned out (normal rocket duration).
+- **Cobweb also uses fast rules** (clicks are never swallowed while you are stuck in a web).
+- **Normal mode (players, dirt, sand, stone, leaves, obsidian and so on):** the next rocket is used only after the current one has burned out (normal rocket duration).
 - Shift never blocks the rocket (cobweb, gliding, trigger blocks). A block in the main hand = vanilla placement (`triggerWithBlockInHand` changes that).
-- **Cobweb:** a right click with a rocket opens the wings and fires. For about 25 ticks the mod keeps you off the cobweb floor (the web scales vertical movement by 0.05, so you would sink back, the server would end the glide and the rocket would be wasted). If the client ever believes it glides while standing on the ground, the phantom glide is cleared after 3 ticks.
+- **Cobweb:** the mod never changes your movement inside a cobweb (no lift, no hop, no speed change), so the web slows you exactly like vanilla. A right click with a rocket fires while you glide or opens the wings and fires while you are in the air. If the client ever believes it glides while standing on the ground, the phantom glide is cleared after 3 ticks.
 
 **Auto Elytra (cobweb only)**
 - Shift and Space are never touched by the mod. Inside a cobweb you move exactly like vanilla: no automatic wing opening, no hop.
@@ -29,7 +30,7 @@ Client-side **Fabric** mod for **Minecraft 1.20.1** (and compatible 1.20.x build
 gradle wrapper --gradle-version 8.8   # once, creates gradle-wrapper.jar
 ./gradlew build                        # Windows: gradlew.bat build
 ```
-Output: `build/libs/elytrapro-3.0.3.jar`. Requires JDK 17.
+Output: `build/libs/elytrapro-3.0.5.jar`. Requires JDK 17.
 GitHub Actions builds on every push and uploads the JAR as artifact `elytrapro-jar`.
 
 ## Config
