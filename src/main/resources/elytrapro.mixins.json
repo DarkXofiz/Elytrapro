@@ -3,6 +3,6 @@
   "minVersion": "0.8",
   "package": "dev.elytrapro.mixin",
   "compatibilityLevel": "JAVA_17",
-  "client": ["MinecraftClientMixin"],
+  "client": ["ClientPlayNetworkHandlerMixin", "EntityMixin", "MinecraftClientMixin"],
   "injectors": { "defaultRequire": 1 }
 }

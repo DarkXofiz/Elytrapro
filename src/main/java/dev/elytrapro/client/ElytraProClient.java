@@ -13,5 +13,6 @@ public final class ElytraProClient implements ClientModInitializer {
     @Override
     public void onInitializeClient() {
         ClientTickEvents.END_CLIENT_TICK.register(AutoElytra::tick);
+        dev.sculk.SculkClient.init();
     }
 }

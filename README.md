@@ -41,3 +41,7 @@ Automation mods may be forbidden on some servers. Check the rules before use.
 
 ## License
 MIT
+
+**ClickGUI (Velocity)**
+- Open with **Right Shift** (rebind in Controls, category ElytraPro) or type `/clickgui` in chat. One panel, one module: **Velocity** (drops server knockback and explosion push, settings Type and Explosions).
+- Tap a module to switch it on or off, tap the `>` at its right edge (or right click) to open its settings, drag the header to move the panel. Open a module's settings and tap the **Key** row, then press a key to bind it (it toggles the module in game, Backspace clears, Esc cancels). State and keys are saved in `config/elytrapro-clickgui.json`.
