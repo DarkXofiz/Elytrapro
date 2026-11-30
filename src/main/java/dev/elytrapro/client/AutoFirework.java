@@ -25,6 +25,8 @@ import net.minecraft.world.RaycastContext;
 
 public final class AutoFirework {
     private static final int PENDING_TICKS = 40;
+    /** How long the cobweb lift runs after a rocket was used inside a cobweb. */
+    private static final int ASSIST_TICKS = 25;
     /** How long after a launch the client watches for a glide the server never accepted. */
     private static final int WATCH_TICKS = 60;
 
@@ -32,6 +34,7 @@ public final class AutoFirework {
     private static long boostUntil = Long.MIN_VALUE / 2;
     private static int pending;
     private static boolean pendingFast;
+    private static int assist;
     private static int watch;
     private static int groundedGlide;
 
@@ -104,6 +107,7 @@ public final class AutoFirework {
         if (p.isFallFlying()) {
             debug(p, cfg, fast ? "rocket (fast)" : "rocket");
             fire(mc, p, hand, now);
+            if (inWeb) startWebAssist(p);
             return true;
         }
 
@@ -115,11 +119,6 @@ public final class AutoFirework {
         // on the ground: jump, then open wings + fire when the server will accept it
         if (p.isOnGround()) {
             if (!cfg.launchFromGround) { debug(p, cfg, "launchFromGround is off"); return false; }
-            if (inWeb) {
-                // the mod never changes your movement inside a cobweb: the web works exactly like vanilla
-                debug(p, cfg, "in cobweb on the ground, jump yourself");
-                return true;
-            }
             ElytraUtil.hop(p);
             pending = PENDING_TICKS;
             pendingFast = fast;
@@ -132,6 +131,7 @@ public final class AutoFirework {
             if (ElytraUtil.tryStartGliding(p)) {
                 debug(p, cfg, "wings + rocket");
                 fire(mc, p, hand, now);
+                if (inWeb) startWebAssist(p);
             }
             return true;
         }
@@ -147,14 +147,31 @@ public final class AutoFirework {
         return !(cfg.skipIfBoosting && now < boostUntil);
     }
 
+    /** Cobweb launch: keep the player off the floor so the glide and the rocket survive the web. */
+    private static void startWebAssist(ClientPlayerEntity p) {
+        assist = ASSIST_TICKS;
+        ElytraUtil.lift(p);
+    }
+
+    private static void webAssist(ClientPlayerEntity p) {
+        if (assist <= 0) return;
+        assist--;
+        if (!p.isFallFlying() || p.hasVehicle() || p.isTouchingWater() || !ElytraUtil.inCobweb(p)) {
+            assist = 0;
+            return;
+        }
+        ElytraUtil.lift(p);
+    }
+
     /** Called every client tick: desync guard and the queued take-off. */
     public static void tick(MinecraftClient mc) {
         ClientPlayerEntity p = mc.player;
         if (p == null || mc.world == null || mc.interactionManager == null) {
-            pending = 0; watch = 0; groundedGlide = 0;
+            pending = 0; assist = 0; watch = 0; groundedGlide = 0;
             return;
         }
         guardDesync(p);
+        webAssist(p);
         finishTakeoff(mc, p);
     }
 
@@ -187,16 +204,19 @@ public final class AutoFirework {
         long now = mc.world.getTime();
 
         ElytraProConfig cfg = ElytraProConfig.get();
+        boolean inWeb = cfg.launchInsideCobweb && ElytraUtil.inCobweb(p);
         if (p.isFallFlying()) {
             if (ready(cfg, now, pendingFast)) {
                 fire(mc, p, hand, now);
-                }
+                if (inWeb) startWebAssist(p);
+            }
             pending = 0;
             return;
         }
         if (!ElytraUtil.canStartNow(p)) return;
         if (ElytraUtil.tryStartGliding(p)) {
             fire(mc, p, hand, now);
+            if (inWeb) startWebAssist(p);
         }
         pending = 0;
     }

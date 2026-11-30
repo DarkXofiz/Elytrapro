@@ -25,7 +25,7 @@ public final class ElytraProConfig {
     private static final Gson GSON = new GsonBuilder().setPrettyPrinting().create();
     private static ElytraProConfig instance;
 
-    private static final int CONFIG_VERSION = 11;
+    private static final int CONFIG_VERSION = 12;
 
     /** Old config files are reset once so the new defaults take effect. */
     public int configVersion; // 0 when missing in an old file
@@ -63,11 +63,18 @@ public final class ElytraProConfig {
     public boolean triggerWithBlockInHand = false;
     /** FAST MODE blocks: all wood and bedrock. Right-click them with a rocket for rapid-fire rockets. */
     public List<String> fastTriggerBlockTags = List.of(
-            "minecraft:logs", "minecraft:bamboo_blocks", "minecraft:planks", "minecraft:wooden_slabs",
-            "minecraft:wooden_stairs", "minecraft:wooden_fences", "minecraft:fence_gates",
-            "minecraft:wooden_doors", "minecraft:wooden_trapdoors", "minecraft:wooden_buttons",
-            "minecraft:wooden_pressure_plates", "minecraft:standing_signs", "minecraft:wall_signs");
-    public List<String> fastTriggerBlocks = List.of("minecraft:bedrock");
+            "minecraft:logs", "minecraft:logs_that_burn", "minecraft:bamboo_blocks", "minecraft:planks",
+            "minecraft:wooden_slabs", "minecraft:wooden_stairs", "minecraft:wooden_fences",
+            "minecraft:fence_gates", "minecraft:wooden_doors", "minecraft:wooden_trapdoors",
+            "minecraft:wooden_buttons", "minecraft:wooden_pressure_plates", "minecraft:standing_signs",
+            "minecraft:wall_signs", "minecraft:all_signs", "minecraft:all_hanging_signs",
+            "minecraft:ceiling_hanging_signs", "minecraft:wall_hanging_signs");
+    public List<String> fastTriggerBlocks = List.of(
+            "minecraft:bedrock", "minecraft:crafting_table", "minecraft:chest", "minecraft:trapped_chest",
+            "minecraft:barrel", "minecraft:bookshelf", "minecraft:chiseled_bookshelf", "minecraft:note_block",
+            "minecraft:jukebox", "minecraft:composter", "minecraft:lectern", "minecraft:loom",
+            "minecraft:cartography_table", "minecraft:fletching_table", "minecraft:smithing_table",
+            "minecraft:daylight_detector", "minecraft:mangrove_roots", "minecraft:muddy_mangrove_roots");
     /** NORMAL mode blocks: they launch you, but one rocket at a time (waits for burn out). */
     public List<String> triggerBlockTags = List.of(
             "minecraft:base_stone_overworld", "minecraft:dirt", "minecraft:sand", "minecraft:leaves");

@@ -12,7 +12,7 @@ Client-side **Fabric** mod for **Minecraft 1.20.1** (and compatible 1.20.x build
 - **Cobweb also uses fast rules** (clicks are never swallowed while you are stuck in a web).
 - **Normal mode (players, dirt, sand, stone, leaves, obsidian and so on):** the next rocket is used only after the current one has burned out (normal rocket duration).
 - Shift never blocks the rocket (cobweb, gliding, trigger blocks). A block in the main hand = vanilla placement (`triggerWithBlockInHand` changes that).
-- **Cobweb:** the mod never changes your movement inside a cobweb (no lift, no hop, no speed change), so the web slows you exactly like vanilla. A right click with a rocket fires while you glide or opens the wings and fires while you are in the air. If the client ever believes it glides while standing on the ground, the phantom glide is cleared after 3 ticks.
+- **Cobweb:** a right click with a rocket opens the wings and fires, also when you stand on the cobweb floor (small hop, then wings). For about 25 ticks the mod keeps your vertical speed up so the web does not drop you back onto the floor (the server ends a glide on ground contact and the rocket would be wasted). Horizontal movement is never touched, the web still slows you like vanilla. If the client ever believes it glides while standing on the ground, the phantom glide is cleared after 3 ticks.
 
 **Auto Elytra (cobweb only)**
 - Shift and Space are never touched by the mod. Inside a cobweb you move exactly like vanilla: no automatic wing opening, no hop.
@@ -30,7 +30,7 @@ Client-side **Fabric** mod for **Minecraft 1.20.1** (and compatible 1.20.x build
 gradle wrapper --gradle-version 8.8   # once, creates gradle-wrapper.jar
 ./gradlew build                        # Windows: gradlew.bat build
 ```
-Output: `build/libs/elytrapro-3.0.5.jar`. Requires JDK 17.
+Output: `build/libs/elytrapro-3.0.6.jar`. Requires JDK 17.
 GitHub Actions builds on every push and uploads the JAR as artifact `elytrapro-jar`.
 
 ## Config
