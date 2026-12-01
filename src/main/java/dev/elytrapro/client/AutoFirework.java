@@ -30,6 +30,8 @@ public final class AutoFirework {
     /** How long after a launch the client watches for a glide the server never accepted. */
     private static final int WATCH_TICKS = 60;
 
+    /** Own tick counter. World time can be frozen or reset by a server, which froze the cooldowns. */
+    private static long clock;
     private static long lastUse = Long.MIN_VALUE / 2;
     private static long boostUntil = Long.MIN_VALUE / 2;
     private static int pending;
@@ -73,7 +75,7 @@ public final class AutoFirework {
         if (mc.crosshairTarget instanceof BlockHitResult hit && hit.getType() == HitResult.Type.BLOCK) {
             BlockState state = mc.world.getBlockState(hit.getBlockPos());
             onFastBlock = cfg.isFastBlock(state);
-            onTriggerBlock = onFastBlock || cfg.isTriggerBlock(state);
+            onTriggerBlock = cfg.triggerOnAnyBlock || onFastBlock || cfg.isTriggerBlock(state);
         }
         boolean onPlayer = cfg.triggerOnPlayer && lookingAtPlayer(mc, p, cfg.playerTriggerRange);
         if (!inWeb && !onTriggerBlock && !onPlayer && !cfg.launchAnywhere) {
@@ -100,8 +102,11 @@ public final class AutoFirework {
         // Inside a cobweb the fast rules apply too: the web eats most of the rocket boost, so waiting for
         // the previous rocket to burn out would swallow every click while you are stuck.
         boolean fast = onFastBlock || inWeb;
-        long now = mc.world.getTime();
-        if (!ready(cfg, now, fast)) return true;
+        long now = clock;
+        if (!ready(cfg, now, fast)) {
+            debug(p, cfg, fast ? "fast cooldown" : "waiting: the current rocket is still burning");
+            return true;
+        }
 
         // already gliding: fire
         if (p.isFallFlying()) {
@@ -165,6 +170,7 @@ public final class AutoFirework {
 
     /** Called every client tick: desync guard and the queued take-off. */
     public static void tick(MinecraftClient mc) {
+        clock++;
         ClientPlayerEntity p = mc.player;
         if (p == null || mc.world == null || mc.interactionManager == null) {
             pending = 0; assist = 0; watch = 0; groundedGlide = 0;
@@ -197,11 +203,12 @@ public final class AutoFirework {
     private static void finishTakeoff(MinecraftClient mc, ClientPlayerEntity p) {
         if (pending <= 0) return;
         pending--;
+        boolean lastTry = pending == 0;
         if (p.hasVehicle() || p.isTouchingWater() || p.isSpectator() || p.isUsingItem()) { pending = 0; return; }
 
         Hand hand = findTriggerHand(p);
         if (hand == null) { pending = 0; return; }
-        long now = mc.world.getTime();
+        long now = clock;
 
         ElytraProConfig cfg = ElytraProConfig.get();
         boolean inWeb = cfg.launchInsideCobweb && ElytraUtil.inCobweb(p);
@@ -213,10 +220,15 @@ public final class AutoFirework {
             pending = 0;
             return;
         }
-        if (!ElytraUtil.canStartNow(p)) return;
+        if (!ElytraUtil.canStartNow(p)) {
+            if (lastTry) debug(p, ElytraProConfig.get(), "take-off failed: still on the ground or wings blocked");
+            return;
+        }
         if (ElytraUtil.tryStartGliding(p)) {
             fire(mc, p, hand, now);
             if (inWeb) startWebAssist(p);
+        } else {
+            debug(p, cfg, "take-off failed: the client refused to open the wings");
         }
         pending = 0;
     }
