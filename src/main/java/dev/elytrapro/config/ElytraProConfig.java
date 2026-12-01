@@ -121,6 +121,10 @@ public final class ElytraProConfig {
     public boolean isTriggerBlock(BlockState state) {
         if (resolvedBlocks == null) resolve();
         if (resolvedBlocks.contains(state.getBlock())) return true;
+        // name based fallback: oak_planks, spruce_log, stripped_oak_wood and so on always count
+        String path = Registries.BLOCK.getId(state.getBlock()).getPath();
+        if (path.endsWith("_planks") || path.endsWith("_log") || path.endsWith("_wood")
+                || path.endsWith("_stem") || path.endsWith("_hyphae")) return true;
         for (TagKey<Block> tag : resolvedTags) {
             if (state.isIn(tag)) return true;
         }

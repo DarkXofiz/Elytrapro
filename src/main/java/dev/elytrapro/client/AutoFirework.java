@@ -28,6 +28,8 @@ public final class AutoFirework {
     private static long lastUse = Long.MIN_VALUE / 2;
     private static long boostUntil = Long.MIN_VALUE / 2;
     private static int pending;
+    /** Ticks left to confirm that the server really accepted the wings. */
+    private static int confirm;
 
     private AutoFirework() {}
 
@@ -53,7 +55,7 @@ public final class AutoFirework {
         // 1) the rocket decides: without a usable rocket in hand everything stays vanilla
         Hand hand = findTriggerHand(p);
         if (hand == null) {
-            if (holdsRocket(p)) debug(p, cfg, "other hand has food/drink/bow, vanilla");
+            if (holdsRocket(p)) debug(p, cfg, "diger elde yiyecek/icecek/yay var, vanilla");
             return false;
         }
 
@@ -64,55 +66,61 @@ public final class AutoFirework {
                 && (cfg.triggerOnAnyBlock || cfg.isTriggerBlock(mc.world.getBlockState(hit.getBlockPos())));
         boolean onPlayer = cfg.triggerOnPlayer && lookingAtPlayer(mc, p, cfg.playerTriggerRange);
         if (!inWeb && !onTriggerBlock && !onPlayer && !cfg.launchAnywhere) {
-            debug(p, cfg, "no target: look at a block or a player");
+            debug(p, cfg, "hedef yok: bir bloga veya oyuncuya bak");
             return false;
         }
 
         // Shift never blocks the rocket inside a cobweb or while gliding.
         // Elsewhere it only blocks when allowWhileSneaking is off.
         if (p.isSneaking() && !cfg.allowWhileSneaking && !inWeb && !p.isFallFlying()) {
-            debug(p, cfg, "sneaking, vanilla");
+            debug(p, cfg, "shift basili, vanilla");
             return false;
         }
 
         // 3) holding a block => the player wants to place it, stay vanilla
         if (!cfg.triggerWithBlockInHand && p.getMainHandStack().getItem() instanceof BlockItem) {
-            debug(p, cfg, "block in main hand, vanilla");
+            debug(p, cfg, "ana elde blok var, vanilla");
             return false;
         }
 
-        if (!ElytraUtil.hasUsableElytra(p)) { debug(p, cfg, "no usable elytra worn"); return false; }
+        if (!ElytraUtil.hasUsableElytra(p)) { debug(p, cfg, "kullanilabilir elytra giyili degil"); return false; }
 
         long now = mc.world.getTime();
-        if (now - lastUse < cfg.cooldownTicks) return true;
+        if (now - lastUse < cfg.cooldownTicks) {
+            debug(p, cfg, "bekleme: " + (cfg.cooldownTicks - (now - lastUse)) + " tick");
+            return true;
+        }
         // the next rocket waits until the current one has burned out
-        if (cfg.skipIfBoosting && now < boostUntil) return true;
+        if (cfg.skipIfBoosting && now < boostUntil) {
+            debug(p, cfg, "fisek bitmesi bekleniyor: " + (boostUntil - now) + " tick");
+            return true;
+        }
 
         // already gliding: fire
         if (p.isFallFlying()) {
-            debug(p, cfg, "rocket");
+            debug(p, cfg, "fisek");
             fire(mc, p, hand, now);
             return true;
         }
 
         if (p.isTouchingWater() || p.hasStatusEffect(StatusEffects.LEVITATION)) {
-            debug(p, cfg, "water or levitation, vanilla");
+            debug(p, cfg, "suda veya levitation, vanilla");
             return false;
         }
 
         // on the ground: jump, then open wings + fire when the server will accept it
         if (p.isOnGround()) {
-            if (!cfg.launchFromGround) { debug(p, cfg, "launchFromGround is off"); return false; }
+            if (!cfg.launchFromGround) { debug(p, cfg, "launchFromGround kapali"); return false; }
             ElytraUtil.hop(p);
             pending = PENDING_TICKS;
-            debug(p, cfg, "jump, then take off");
+            debug(p, cfg, "ziplama, sonra ucus");
             return true;
         }
 
         // in the air: open wings and fire in the same tick
         if (ElytraUtil.canStartNow(p)) {
             if (ElytraUtil.tryStartGliding(p)) {
-                debug(p, cfg, "wings + rocket");
+                debug(p, cfg, "kanat + fisek");
                 fire(mc, p, hand, now);
             }
             return true;
@@ -123,10 +131,23 @@ public final class AutoFirework {
 
     /** Called every client tick; finishes a queued take-off. */
     public static void tick(MinecraftClient mc) {
+        ClientPlayerEntity cp = mc.player;
+        if (confirm > 0 && cp != null) {
+            confirm--;
+            if (confirm == 0 && !cp.isFallFlying() && !cp.isOnGround()) {
+                debug(cp, ElytraProConfig.get(), "sunucu kanadi kabul etmedi");
+            } else if (cp.isFallFlying()) {
+                confirm = 0;
+            }
+        }
         if (pending <= 0) return;
         ClientPlayerEntity p = mc.player;
         if (p == null || mc.world == null || mc.interactionManager == null) { pending = 0; return; }
         pending--;
+        if (pending == 0 && !p.isFallFlying()) {
+            debug(p, ElytraProConfig.get(), p.isOnGround()
+                    ? "yerden kalkamadi (ustte blok mu var?)" : "kanat acilamadi");
+        }
         if (p.hasVehicle() || p.isTouchingWater() || p.isSpectator() || p.isUsingItem()) { pending = 0; return; }
 
         Hand hand = findTriggerHand(p);
@@ -206,6 +227,7 @@ public final class AutoFirework {
         NbtCompound tag = stack.getSubNbt("Fireworks");
         int flight = tag != null && tag.contains("Flight") ? tag.getByte("Flight") : 0;
         lastUse = now;
+        confirm = 6;
         // vanilla rocket lifetime: 10 * (1 + Flight) + up to 11 random ticks
         boostUntil = now + 10L * (1 + Math.max(0, flight)) + 11;
         ActionResult r = mc.interactionManager.interactItem(p, hand);
