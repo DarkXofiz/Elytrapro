@@ -61,10 +61,10 @@ public final class AutoFirework {
         boolean inWeb = cfg.launchInsideCobweb && ElytraUtil.inCobweb(p);
         boolean onTriggerBlock = mc.crosshairTarget instanceof BlockHitResult hit
                 && hit.getType() == HitResult.Type.BLOCK
-                && cfg.isTriggerBlock(mc.world.getBlockState(hit.getBlockPos()));
+                && (cfg.triggerOnAnyBlock || cfg.isTriggerBlock(mc.world.getBlockState(hit.getBlockPos())));
         boolean onPlayer = cfg.triggerOnPlayer && lookingAtPlayer(mc, p, cfg.playerTriggerRange);
         if (!inWeb && !onTriggerBlock && !onPlayer && !cfg.launchAnywhere) {
-            debug(p, cfg, "no target: look at a player, log, planks, cobweb or bedrock");
+            debug(p, cfg, "no target: look at a block or a player");
             return false;
         }
 

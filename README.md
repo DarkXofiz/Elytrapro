@@ -6,7 +6,7 @@ Client-side **Fabric** mod for **Minecraft 1.20.1** (and compatible 1.20.x build
 **Auto Firework**
 - Works ONLY while a firework rocket is in your hand. Without a rocket in hand nothing happens and everything stays vanilla (eating, drinking, blocking, placing blocks). Rockets are never taken from the hotbar.
 - Both hands follow the same rule: the rocket is in one hand and the other hand must not hold food, a drink or a bow. So eating and drinking always stay vanilla.
-- With a rocket in hand, right-click an already **placed** trigger block, **another player** (up to `playerTriggerRange` blocks away, the first block in the way stops the ray, `triggerOnPlayer` turns it off), or right-click anywhere while standing inside a cobweb (`launchInsideCobweb`): you take off with the rocket.
+- With a rocket in hand, right-click ANY block (`triggerOnAnyBlock`, on by default; set it to false to use only the trigger block lists), **another player** (up to `playerTriggerRange` blocks away, the first block in the way stops the ray, `triggerOnPlayer` turns it off), or right-click anywhere while standing inside a cobweb (`launchInsideCobweb`): you take off with the rocket.
 - Already gliding: rocket at once. In the air: wings open + rocket in the same tick. On the ground (`launchFromGround`): you jump, then wings open and the rocket fires.
 - Shift never blocks the rocket (cobweb, gliding, trigger blocks), the next rocket is used only after the current one has burned out (normal rocket duration). A block in the main hand = vanilla placement (`triggerWithBlockInHand` changes that).
 
@@ -26,7 +26,7 @@ Client-side **Fabric** mod for **Minecraft 1.20.1** (and compatible 1.20.x build
 gradle wrapper --gradle-version 8.8   # once, creates gradle-wrapper.jar
 ./gradlew build                        # Windows: gradlew.bat build
 ```
-Output: `build/libs/elytrapro-3.0.2.jar`. Requires JDK 17.
+Output: `build/libs/elytrapro-3.0.3.jar`. Requires JDK 17.
 GitHub Actions builds on every push and uploads the JAR as artifact `elytrapro-jar`.
 
 ## Config

@@ -25,7 +25,7 @@ public final class ElytraProConfig {
     private static final Gson GSON = new GsonBuilder().setPrettyPrinting().create();
     private static ElytraProConfig instance;
 
-    private static final int CONFIG_VERSION = 10;
+    private static final int CONFIG_VERSION = 11;
 
     /** Old config files are reset once so the new defaults take effect. */
     public int configVersion; // 0 when missing in an old file
@@ -55,6 +55,8 @@ public final class ElytraProConfig {
     public boolean debug = true;
     /** If false, right click with a block in hand always places the block (vanilla). */
     public boolean triggerWithBlockInHand = false;
+    /** Rocket in hand + right click on ANY block launches you (chests and doors included). */
+    public boolean triggerOnAnyBlock = true;
     /** PLACED blocks that launch you when you right-click them. */
     public List<String> triggerBlockTags = List.of(
             "minecraft:logs", "minecraft:planks", "minecraft:wooden_slabs", "minecraft:wooden_stairs",
