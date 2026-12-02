@@ -57,6 +57,14 @@ public final class ElytraProConfig {
     public boolean triggerWithBlockInHand = false;
     /** Rocket in hand + right click on ANY block launches you (chests and doors included). */
     public boolean triggerOnAnyBlock = true;
+    /** Velocity: ignore knockback the server sends to you. Off by default. */
+    public boolean noVelocity = false;
+    /** Velocity type, Cancel or Grim. Both behave the same, as in the original module. */
+    public String noVelocityType = "Cancel";
+    /** Velocity: also remove the push from explosions (damage, blocks and sounds stay). */
+    public boolean noVelocityExplosions = true;
+    /** Velocity: keep knockback working while gliding so rocket boosts are never touched. */
+    public boolean noVelocityKeepGliding = true;
     /** PLACED blocks that launch you when you right-click them. */
     public List<String> triggerBlockTags = List.of(
             "minecraft:logs", "minecraft:planks", "minecraft:wooden_slabs", "minecraft:wooden_stairs",
@@ -100,6 +108,7 @@ public final class ElytraProConfig {
         cfg.cooldownTicks = Math.max(0, cfg.cooldownTicks);
         cfg.minAirTicks = Math.max(0, cfg.minAirTicks);
         cfg.playerTriggerRange = Math.max(0.0, Math.min(128.0, cfg.playerTriggerRange));
+        if (cfg.noVelocityType == null) cfg.noVelocityType = "Cancel";
         if (cfg.triggerBlockTags == null) cfg.triggerBlockTags = List.of();
         if (cfg.triggerBlocks == null) cfg.triggerBlocks = List.of();
         return cfg;
