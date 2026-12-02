@@ -26,7 +26,7 @@ Client-side **Fabric** mod for **Minecraft 1.20.1** (and compatible 1.20.x build
 gradle wrapper --gradle-version 8.8   # once, creates gradle-wrapper.jar
 ./gradlew build                        # Windows: gradlew.bat build
 ```
-Output: `build/libs/elytrapro-3.0.4.jar`. Requires JDK 17.
+Output: `build/libs/elytrapro-3.0.5.jar`. Requires JDK 17.
 GitHub Actions builds on every push and uploads the JAR as artifact `elytrapro-jar`.
 
 ## Config
@@ -37,3 +37,7 @@ Automation mods may be forbidden on some servers. Check the rules before use.
 
 ## License
 MIT
+
+**Menu**
+- Keypad `*` opens the ElytraPro menu (settings are saved when you close it). The key can be changed under Options, Controls, ElytraPro.
+- Action bar messages are off by default. They can be turned on in the menu (`debug`).

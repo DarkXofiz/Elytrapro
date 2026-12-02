@@ -27,6 +27,11 @@ public final class AutoFirework {
 
     private static long lastUse = Long.MIN_VALUE / 2;
     private static long boostUntil = Long.MIN_VALUE / 2;
+    /**
+     * Own tick counter. World time differs between worlds and servers, so using it left an old
+     * "rocket still burning" value behind and blocked every launch for a very long time.
+     */
+    private static long clock;
     private static int pending;
     /** Ticks left to confirm that the server really accepted the wings. */
     private static int confirm;
@@ -85,7 +90,7 @@ public final class AutoFirework {
 
         if (!ElytraUtil.hasUsableElytra(p)) { debug(p, cfg, "kullanilabilir elytra giyili degil"); return false; }
 
-        long now = mc.world.getTime();
+        long now = clock;
         if (now - lastUse < cfg.cooldownTicks) {
             debug(p, cfg, "bekleme: " + (cfg.cooldownTicks - (now - lastUse)) + " tick");
             return true;
@@ -131,7 +136,15 @@ public final class AutoFirework {
 
     /** Called every client tick; finishes a queued take-off. */
     public static void tick(MinecraftClient mc) {
+        clock++;
         ClientPlayerEntity cp = mc.player;
+        if (cp == null || mc.world == null) {
+            lastUse = Long.MIN_VALUE / 2;
+            boostUntil = Long.MIN_VALUE / 2;
+            pending = 0;
+            confirm = 0;
+            return;
+        }
         if (confirm > 0 && cp != null) {
             confirm--;
             if (confirm == 0 && !cp.isFallFlying() && !cp.isOnGround()) {
@@ -152,7 +165,7 @@ public final class AutoFirework {
 
         Hand hand = findTriggerHand(p);
         if (hand == null) { pending = 0; return; }
-        long now = mc.world.getTime();
+        long now = clock;
 
         ElytraProConfig cfg = ElytraProConfig.get();
         if (p.isFallFlying()) {

@@ -25,7 +25,7 @@ public final class ElytraProConfig {
     private static final Gson GSON = new GsonBuilder().setPrettyPrinting().create();
     private static ElytraProConfig instance;
 
-    private static final int CONFIG_VERSION = 11;
+    private static final int CONFIG_VERSION = 12;
 
     /** Old config files are reset once so the new defaults take effect. */
     public int configVersion; // 0 when missing in an old file
@@ -52,7 +52,7 @@ public final class ElytraProConfig {
     /** Rocket in hand + right click anywhere (air, ground, player) launches you, no target needed. */
     public boolean launchAnywhere = false;
     /** Shows the reason in the action bar when a right click with a rocket does or does not launch. */
-    public boolean debug = true;
+    public boolean debug = false;
     /** If false, right click with a block in hand always places the block (vanilla). */
     public boolean triggerWithBlockInHand = false;
     /** Rocket in hand + right click on ANY block launches you (chests and doors included). */
@@ -103,6 +103,15 @@ public final class ElytraProConfig {
         if (cfg.triggerBlockTags == null) cfg.triggerBlockTags = List.of();
         if (cfg.triggerBlocks == null) cfg.triggerBlocks = List.of();
         return cfg;
+    }
+
+    public void save() {
+        Path path = FabricLoader.getInstance().getConfigDir().resolve("elytrapro.json");
+        try (Writer w = Files.newBufferedWriter(path)) {
+            GSON.toJson(this, w);
+        } catch (IOException e) {
+            ElytraProClient.LOGGER.error("Could not write elytrapro.json", e);
+        }
     }
 
     private void resolve() {
