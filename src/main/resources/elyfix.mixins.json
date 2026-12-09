@@ -1,0 +1,8 @@
+{
+  "required": true,
+  "minVersion": "0.8",
+  "package": "dev.elyfix.mixin",
+  "compatibilityLevel": "JAVA_17",
+  "client": ["MinecraftClientMixin", "ClientPlayNetworkHandlerMixin"],
+  "injectors": { "defaultRequire": 1 }
+}
