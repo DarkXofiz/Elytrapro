@@ -70,9 +70,7 @@ public final class AutoFirework {
 
         // 2) trigger: inside a cobweb, on a placed trigger block, or looking at a player
         boolean inWeb = cfg.launchInsideCobweb && ElytraUtil.inCobweb(p);
-        boolean onTriggerBlock = mc.crosshairTarget instanceof BlockHitResult hit
-                && hit.getType() == HitResult.Type.BLOCK
-                && cfg.isTriggerBlock(mc.world.getBlockState(hit.getBlockPos()));
+        boolean onTriggerBlock = lookingAtTriggerBlock(mc, p, cfg);
         boolean onPlayer = cfg.triggerOnPlayer && lookingAtPlayer(mc, p, cfg.playerTriggerRange);
         if (!inWeb && !onTriggerBlock && !onPlayer) {
             debug(p, cfg, "hedef yok: oyuncuya, oak_planks veya bedrock a bak");
@@ -204,6 +202,20 @@ public final class AutoFirework {
         if (main.isOf(Items.FIREWORK_ROCKET)) return usesClick(off) ? null : Hand.MAIN_HAND;
         if (off.isOf(Items.FIREWORK_ROCKET)) return usesClick(main) ? null : Hand.OFF_HAND;
         return null;
+    }
+
+    /** oak_planks / bedrock under the crosshair: vanilla target first, then an own ray of 6 blocks. */
+    private static boolean lookingAtTriggerBlock(MinecraftClient mc, ClientPlayerEntity p, ElyFixConfig cfg) {
+        if (mc.crosshairTarget instanceof BlockHitResult hit && hit.getType() == HitResult.Type.BLOCK
+                && cfg.isTriggerBlock(mc.world.getBlockState(hit.getBlockPos()))) {
+            return true;
+        }
+        Vec3d from = p.getCameraPosVec(1.0F);
+        Vec3d to = from.add(p.getRotationVec(1.0F).multiply(6.0));
+        HitResult r = mc.world.raycast(new RaycastContext(from, to,
+                RaycastContext.ShapeType.OUTLINE, RaycastContext.FluidHandling.NONE, p));
+        return r instanceof BlockHitResult bh && r.getType() == HitResult.Type.BLOCK
+                && cfg.isTriggerBlock(mc.world.getBlockState(bh.getBlockPos()));
     }
 
     private static boolean holdsRocket(ClientPlayerEntity p) {

@@ -22,7 +22,7 @@ public final class ElyFixConfig {
     private static final Gson GSON = new GsonBuilder().setPrettyPrinting().create();
     private static ElyFixConfig instance;
 
-    private static final int CONFIG_VERSION = 13;
+    private static final int CONFIG_VERSION = 14;
 
     /** Old config files are reset once so the new defaults take effect. */
     public int configVersion; // 0 when missing in an old file
@@ -50,7 +50,7 @@ public final class ElyFixConfig {
     public int webMinRockets = 2;
     public int webMaxRockets = 6;
     /** Shows the reason in the action bar when a right click with a rocket does or does not launch. */
-    public boolean debug = false;
+    public boolean debug = true;
     /** If false, right click with a block in hand always places the block (vanilla). */
     public boolean triggerWithBlockInHand = false;
     /** Velocity: ignore knockback the server sends to you. Off by default. */
