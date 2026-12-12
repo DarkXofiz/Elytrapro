@@ -32,6 +32,9 @@ GitHub Actions builds on every push and uploads the JAR as artifact `elytrapro-j
 ## Config
 `.minecraft/config/elytrapro.json` (created on first launch; old configs are reset once on update to V3):
 
+## Rate limit
+Rockets are limited to at most 2 per second (and at least 10 ticks apart), regardless of config. This cannot be turned off.
+
 ## Server rules
 Automation mods may be forbidden on some servers. Check the rules before use.
 

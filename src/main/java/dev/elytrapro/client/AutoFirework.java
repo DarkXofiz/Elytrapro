@@ -24,6 +24,13 @@ import net.minecraft.world.RaycastContext;
 
 public final class AutoFirework {
     private static final int PENDING_TICKS = 40;
+    /** Hard rate limit (cannot be changed in config): at most 2 rockets per rolling second. */
+    private static final int MAX_PER_WINDOW = 2;
+    private static final int WINDOW_TICKS = 20;
+    /** Hard minimum gap between two rockets, whatever the cooldown setting says. */
+    private static final int MIN_GAP_TICKS = 10;
+    /** Tick times of the last rockets, oldest first. */
+    private static final long[] recent = {Long.MIN_VALUE / 2, Long.MIN_VALUE / 2};
 
     private static long lastUse = Long.MIN_VALUE / 2;
     private static long boostUntil = Long.MIN_VALUE / 2;
@@ -37,6 +44,17 @@ public final class AutoFirework {
     private static int confirm;
 
     private AutoFirework() {}
+
+    /** True when firing now would break the 1-2 rockets per second limit. */
+    private static boolean rateLimited(long now) {
+        if (now - recent[1] < MIN_GAP_TICKS) return true;
+        return now - recent[0] < WINDOW_TICKS; // 2 rockets already inside the last second
+    }
+
+    private static void resetRate() {
+        recent[0] = Long.MIN_VALUE / 2;
+        recent[1] = Long.MIN_VALUE / 2;
+    }
 
     /**
      * Called when the right-click key is processed. Returns true only when the click is consumed
@@ -91,6 +109,10 @@ public final class AutoFirework {
         if (!ElytraUtil.hasUsableElytra(p)) { debug(p, cfg, "kullanilabilir elytra giyili degil"); return false; }
 
         long now = clock;
+        if (rateLimited(now)) {
+            debug(p, cfg, "hiz siniri: saniyede en fazla 2 fisek");
+            return true;
+        }
         if (now - lastUse < cfg.cooldownTicks) {
             debug(p, cfg, "bekleme: " + (cfg.cooldownTicks - (now - lastUse)) + " tick");
             return true;
@@ -140,6 +162,7 @@ public final class AutoFirework {
         ClientPlayerEntity cp = mc.player;
         if (cp == null || mc.world == null) {
             lastUse = Long.MIN_VALUE / 2;
+            resetRate();
             boostUntil = Long.MIN_VALUE / 2;
             pending = 0;
             confirm = 0;
@@ -169,13 +192,13 @@ public final class AutoFirework {
 
         ElytraProConfig cfg = ElytraProConfig.get();
         if (p.isFallFlying()) {
-            boolean ready = now - lastUse >= cfg.cooldownTicks && !(cfg.skipIfBoosting && now < boostUntil);
+            boolean ready = !rateLimited(now) && now - lastUse >= cfg.cooldownTicks && !(cfg.skipIfBoosting && now < boostUntil);
             if (ready) fire(mc, p, hand, now);
             pending = 0;
             return;
         }
         if (!ElytraUtil.canStartNow(p)) return;
-        if (ElytraUtil.tryStartGliding(p)) fire(mc, p, hand, now);
+        if (!rateLimited(now) && ElytraUtil.tryStartGliding(p)) fire(mc, p, hand, now);
         pending = 0;
     }
 
@@ -240,6 +263,8 @@ public final class AutoFirework {
         NbtCompound tag = stack.getSubNbt("Fireworks");
         int flight = tag != null && tag.contains("Flight") ? tag.getByte("Flight") : 0;
         lastUse = now;
+        recent[0] = recent[1];
+        recent[1] = now;
         confirm = 6;
         // vanilla rocket lifetime: 10 * (1 + Flight) + up to 11 random ticks
         boostUntil = now + 10L * (1 + Math.max(0, flight)) + 11;

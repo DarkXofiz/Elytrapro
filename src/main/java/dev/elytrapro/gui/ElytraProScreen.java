@@ -54,7 +54,7 @@ public final class ElytraProScreen extends Screen {
             toggle("Shift basiliyken de", () -> c.allowWhileSneaking, v -> c.allowWhileSneaking = v);
             toggle("Havaya sag tik", () -> c.launchAnywhere, v -> c.launchAnywhere = v);
             toggle("Yazilar (debug)", () -> c.debug, v -> c.debug = v);
-            cycle("Bekleme (tick)", () -> c.cooldownTicks, new int[]{0, 10, 20, 30, 40}, v -> c.cooldownTicks = v);
+            cycle("Bekleme (tick)", () -> c.cooldownTicks, new int[]{10, 20, 30, 40}, v -> c.cooldownTicks = v);
             cycle("Oyuncu menzili", () -> (int) c.playerTriggerRange, new int[]{10, 20, 40, 64, 128},
                     v -> c.playerTriggerRange = v);
         } else {

@@ -105,7 +105,7 @@ public final class ElytraProConfig {
                 ElytraProClient.LOGGER.error("Could not write elytrapro.json", e);
             }
         }
-        cfg.cooldownTicks = Math.max(0, cfg.cooldownTicks);
+        cfg.cooldownTicks = Math.max(10, cfg.cooldownTicks);
         cfg.minAirTicks = Math.max(0, cfg.minAirTicks);
         cfg.playerTriggerRange = Math.max(0.0, Math.min(128.0, cfg.playerTriggerRange));
         if (cfg.noVelocityType == null) cfg.noVelocityType = "Cancel";
