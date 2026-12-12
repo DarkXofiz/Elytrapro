@@ -45,6 +45,7 @@ public final class ElytraProScreen extends Screen {
 
         if (page == 0) {
             toggle("Oto fisek", () -> c.autoFirework, v -> c.autoFirework = v);
+            toggle("Space ile elytra ac", () -> c.autoElytra, v -> c.autoElytra = v);
             toggle("Yerden kalkis", () -> c.launchFromGround, v -> c.launchFromGround = v);
             toggle("Fisek bitmeden yenisini basma", () -> c.skipIfBoosting, v -> c.skipIfBoosting = v);
             toggle("Agin icinde sag tik", () -> c.launchInsideCobweb, v -> c.launchInsideCobweb = v);
