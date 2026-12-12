@@ -22,6 +22,8 @@ public final class AutoElytra {
         if (!ElytraProConfig.get().autoElytra) return;
         if (!mc.options.jumpKey.isPressed()) return;
         if (p.isFallFlying() || p.isOnGround()) return;
+        // one-block gaps and low ceilings: Space stays vanilla, no instant wings
+        if (ElytraUtil.inTightSpace(p)) return;
         ElytraUtil.tryStartGliding(p);
     }
 }

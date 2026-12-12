@@ -4,6 +4,7 @@ import dev.elytrapro.config.ElytraProConfig;
 import net.minecraft.block.Blocks;
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.network.ClientPlayerEntity;
+import net.minecraft.entity.EntityPose;
 import net.minecraft.entity.EquipmentSlot;
 import net.minecraft.entity.effect.StatusEffectInstance;
 import net.minecraft.entity.effect.StatusEffects;
@@ -41,6 +42,18 @@ public final class ElytraUtil {
             }
         }
         return false;
+    }
+
+    /**
+     * True in a one-block-high gap or any tight spot: crawling/swimming pose, or a solid block
+     * less than 1.5 blocks above the player's head. Space must stay vanilla there.
+     */
+    public static boolean inTightSpace(ClientPlayerEntity p) {
+        if (p.getPose() != EntityPose.STANDING && p.getPose() != EntityPose.FALL_FLYING) return true;
+        MinecraftClient mc = MinecraftClient.getInstance();
+        if (mc.world == null) return false;
+        Box above = p.getBoundingBox().offset(0, 1.5, 0);
+        return !mc.world.isSpaceEmpty(p, above);
     }
 
     /** Same conditions vanilla uses before it sends "start gliding". */

@@ -12,6 +12,7 @@ Client-side **Fabric** mod for **Minecraft 1.20.1** (and compatible 1.20.x build
 
 **Auto Elytra (Space)**
 - With an Elytra worn and `autoElytra` on, pressing/holding Space opens the wings as soon as you are in the air (on the ground the normal jump happens first). Turn it off in the menu ("Space ile elytra ac").
+- In one-block gaps (crawling) and under low ceilings Space stays vanilla: no instant wings.
 - Shift is never touched by the mod.
 - The server can still close wings (ground contact, water, anti-cheat). The client cannot override that.
 
