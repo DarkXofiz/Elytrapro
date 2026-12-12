@@ -8,19 +8,24 @@ import net.minecraft.client.network.ClientPlayerEntity;
 public final class AutoElytra {
     private AutoElytra() {}
 
+    /** Space state in the previous tick; wings open only on a fresh press, never while held. */
+    private static boolean jumpWasDown;
+
     /**
-     * Runs every client tick. With {@code autoElytra} on and a usable Elytra worn, holding Space
-     * opens the wings the moment the player is in the air (on the ground the vanilla jump happens
-     * first, the wings open on the next tick). Shift is never touched. The queued
+     * Runs every client tick. With {@code autoElytra} on and a usable Elytra worn, a fresh Space press
+     * opens the wings the moment the player is in the air (holding Space never opens them; press again in the air). Shift is never touched. The queued
      * "take off + rocket" from a right click with a rocket is finished in AutoFirework.
      */
     public static void tick(MinecraftClient mc) {
         AutoFirework.tick(mc);
 
         ClientPlayerEntity p = mc.player;
+        boolean down = p != null && mc.options.jumpKey.isPressed();
+        boolean fresh = down && !jumpWasDown;
+        jumpWasDown = down;
         if (p == null || mc.world == null || mc.currentScreen != null) return;
         if (!ElytraProConfig.get().autoElytra) return;
-        if (!mc.options.jumpKey.isPressed()) return;
+        if (!fresh) return;
         if (p.isFallFlying() || p.isOnGround()) return;
         // one-block gaps and low ceilings: Space stays vanilla, no instant wings
         if (ElytraUtil.inTightSpace(p)) return;
