@@ -10,8 +10,8 @@ Client-side **Fabric** mod for **Minecraft 1.20.1** (and compatible 1.20.x build
 - Already gliding: rocket at once. In the air: wings open + rocket in the same tick. On the ground (`launchFromGround`): you jump, then wings open and the rocket fires.
 - Shift never blocks the rocket (cobweb, gliding, trigger blocks), the next rocket is used only after the current one has burned out (normal rocket duration). A block in the main hand = vanilla placement (`triggerWithBlockInHand` changes that).
 
-**Auto Elytra (Space)**
-- With an Elytra worn and `autoElytra` on, pressing Space in the air opens the wings at once (holding Space does not: release and press again; a jump from the ground stays a normal jump). Turn it off in the menu ("Space ile elytra ac").
+**Auto Elytra (Space, cobweb only)**
+- With an Elytra worn and `autoElytra` on, pressing Space opens the wings at once, ONLY while you are inside a cobweb (everywhere else Space is vanilla) (holding Space does not: release and press again; a jump from the ground stays a normal jump). Turn it off in the menu ("Space ile elytra ac").
 - In one-block gaps (crawling) and under low ceilings Space stays vanilla: no instant wings.
 - Shift is never touched by the mod.
 - The server can still close wings (ground contact, water, anti-cheat). The client cannot override that.

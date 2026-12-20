@@ -13,7 +13,7 @@ public final class AutoElytra {
 
     /**
      * Runs every client tick. With {@code autoElytra} on and a usable Elytra worn, a fresh Space press
-     * opens the wings the moment the player is in the air (holding Space never opens them; press again in the air). Shift is never touched. The queued
+     * INSIDE A COBWEB opens the wings the moment the player is in the air (holding Space never opens them; press again in the air). Shift is never touched. The queued
      * "take off + rocket" from a right click with a rocket is finished in AutoFirework.
      */
     public static void tick(MinecraftClient mc) {
@@ -27,6 +27,8 @@ public final class AutoElytra {
         if (!ElytraProConfig.get().autoElytra) return;
         if (!fresh) return;
         if (p.isFallFlying() || p.isOnGround()) return;
+        // instant wings only inside a cobweb; everywhere else Space is completely vanilla
+        if (!ElytraUtil.inCobweb(p)) return;
         // one-block gaps and low ceilings: Space stays vanilla, no instant wings
         if (ElytraUtil.inTightSpace(p)) return;
         ElytraUtil.tryStartGliding(p);
